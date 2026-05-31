@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario { 
+  CIUDADANO 
+  ADMIN 
+}
+
+enum EstadoTramite { 
+  INGRESO 
+  VALIDACION 
+  EXAMENES 
+  EMISION 
+  RECHAZADO 
+  COMPLETADO 
+}
+
+enum EstadoDocumento { 
+  PENDIENTE 
+  EN_REVISION 
+  APROBADO 
+  RECHAZADO 
+}
+
+model Usuario {
+  id               Int        @id @default(autoincrement())
+  rut              String     @unique
+  nombre_completo  String
+  correo           String     @unique
+  password_hash    String
+  fecha_nacimiento DateTime?  @db.Date
+  genero           String?
+  region           String?
+  comuna           String?
+  acepta_terminos  Boolean    @default(true)
+  rol              RolUsuario @default(CIUDADANO)
+  fecha_creacion   DateTime   @default(now())
+  tramites         Tramite[]
+}
+
+model Tramite {
+  id               Int           @id @default(autoincrement())
+  folio            String        @unique
+  usuario_id       Int
+  tipo_licencia    String
+  estado_tramite   EstadoTramite @default(INGRESO)
+  fecha_cita       DateTime?     @db.Date
+  hora_cita        DateTime?     @db.Time
+  fila_virtual     Boolean       @default(false)
+  fecha_solicitud  DateTime      @default(now())
+  usuario          Usuario       @relation(fields: [usuario_id], references: [id])
+  documentos       Documento[]
+}
+
+model Documento {
+  id                Int             @id @default(autoincrement())
+  tramite_id        Int
+  tipo_documento    String
+  url_archivo       String
+  estado_validacion EstadoDocumento @default(PENDIENTE)
+  comentario_admin  String?
+  fecha_subida      DateTime        @default(now())
+  tramite           Tramite         @relation(fields: [tramite_id], references: [id])
+}
